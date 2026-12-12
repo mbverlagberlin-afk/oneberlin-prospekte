@@ -2,7 +2,7 @@
 /**
  * Plugin Name: OneBerlin Prospekte
  * Description: Prospekte-Bereich wie bei Prospektportalen – auf legalem Weg: (1) Händler-Kacheln, die direkt auf die offiziellen Prospektseiten der Händler verlinken (optional mit Affiliate-Tracking), (2) optionaler Einbettungscode eines Partners, (3) lokale Berliner Händler laden ihre Prospekte (PDF) selbst hoch – mit Prüfung vor Veröffentlichung und automatischem Ablauf. Shortcodes: [ob_prospekte] und [ob_prospekt_einreichen].
- * Version:     1.1.0
+ * Version:     1.2.0
  * Author:      MB Verlag & Media Sounds – OneBerlin
  * Text Domain: ob-prospekte
  */
@@ -386,6 +386,22 @@ final class OB_Prospekte {
 		echo self::css();
 		echo '<div class="obp">';
 
+		// --- 2: Händler-Kacheln ---
+		$hl = self::haendler_list();
+		if ( $hl ) {
+			echo '<section class="obp-sec"><h2>Wochenprospekte der großen Händler</h2><p class="obp-lead">Ein Klick führt direkt zum aktuellen Prospekt auf der offiziellen Seite des Händlers.</p><div class="obp-logos">';
+			foreach ( $hl as $h ) {
+				echo '<a class="obp-logo" href="' . esc_url( $h['url'] ) . '" target="_blank" rel="' . ( $h['aff'] ? 'sponsored ' : '' ) . 'noopener nofollow">';
+				echo $h['logo'] ? '<img src="' . esc_url( $h['logo'] ) . '" alt="' . esc_attr( $h['name'] ) . '" loading="lazy">' : '<b class="obp-ini">' . esc_html( mb_strtoupper( mb_substr( $h['name'], 0, 1 ) ) ) . '</b><strong>' . esc_html( $h['name'] ) . '</strong>';
+				echo '<span>' . esc_html( $h['kat'] ) . '</span><em>Zum Prospekt ↗</em></a>';
+			}
+			echo '</div><p class="obp-note">Die Prospekte öffnen sich auf der offiziellen Website des jeweiligen Händlers.</p>';
+			if ( array_filter( wp_list_pluck( $hl, 'aff' ) ) ) {
+				echo '<p class="obp-note">* Einige Links sind Affiliate-Links. Wenn du darüber einkaufst, erhalten wir eine Provision – für dich ändert sich am Preis nichts.</p>';
+			}
+			echo '</section>';
+		}
+
 		// --- 3: Lokale Prospekte ---
 		$mq = [ 'relation' => 'AND', [ 'relation' => 'OR',
 			[ 'key' => '_ob_bis', 'value' => current_time( 'Y-m-d' ), 'compare' => '>=', 'type' => 'DATE' ],
@@ -394,7 +410,7 @@ final class OB_Prospekte {
 		if ( $kat && in_array( $kat, self::kategorien(), true ) ) $mq[] = [ 'key' => '_ob_kat', 'value' => $kat ];
 		$q = new WP_Query( [ 'post_type' => self::CPT, 'post_status' => 'publish', 'posts_per_page' => 48, 'meta_query' => $mq, 'orderby' => 'date', 'order' => 'DESC' ] );
 
-		echo '<section class="obp-sec"><h2>Prospekte aus Berlin</h2>';
+		echo '<section class="obp-sec"><h2>Prospekte aus deinem Kiez</h2><p class="obp-lead">Angebote von Geschäften aus den Berliner Bezirken – direkt hier zum Durchblättern.</p>';
 		echo '<form class="obp-filter" method="get"><select name="bezirk"><option value="">Alle Bezirke</option>';
 		foreach ( self::bezirke() as $b ) echo '<option ' . selected( $bez, $b, false ) . '>' . esc_html( $b ) . '</option>';
 		echo '</select><select name="kat"><option value="">Alle Kategorien</option>';
@@ -416,28 +432,15 @@ final class OB_Prospekte {
 			echo '</div>';
 			wp_reset_postdata();
 		} else {
-			echo '<p class="obp-empty">Aktuell keine lokalen Prospekte' . ( $bez || $kat ? ' für diese Auswahl' : '' ) . '.</p>';
+			echo '<div class="obp-emptybox"><strong>' . ( $bez || $kat ? 'Für diese Auswahl gibt es gerade keine Prospekte.' : 'Hier erscheinen bald die Prospekte Berliner Geschäfte.' ) . '</strong>';
+			echo '<p>Bäckerei, Späti, Modeladen, Restaurant oder Handwerksbetrieb: Zeigen Sie Ihre Angebote kostenlos den Menschen in Ihrem Kiez.</p>';
+			if ( $a['einreichen'] ) echo '<a class="obp-btn" href="' . esc_url( $a['einreichen'] ) . '">Prospekt kostenlos einreichen</a>';
+			echo '</div>';
 		}
-		if ( $a['einreichen'] ) {
+		if ( $a['einreichen'] && $q->post_count ) {
 			echo '<p class="obp-cta">Sie haben ein Geschäft in Berlin? <a href="' . esc_url( $a['einreichen'] ) . '">Prospekt kostenlos einreichen →</a></p>';
 		}
 		echo '</section>';
-
-		// --- 2: Händler-Kacheln ---
-		$hl = self::haendler_list();
-		if ( $hl ) {
-			echo '<section class="obp-sec"><h2>Prospekte großer Händler</h2><div class="obp-logos">';
-			foreach ( $hl as $h ) {
-				echo '<a class="obp-logo" href="' . esc_url( $h['url'] ) . '" target="_blank" rel="' . ( $h['aff'] ? 'sponsored ' : '' ) . 'noopener nofollow">';
-				echo $h['logo'] ? '<img src="' . esc_url( $h['logo'] ) . '" alt="' . esc_attr( $h['name'] ) . '" loading="lazy">' : '<b class="obp-ini">' . esc_html( mb_strtoupper( mb_substr( $h['name'], 0, 1 ) ) ) . '</b><strong>' . esc_html( $h['name'] ) . '</strong>';
-				echo '<span>' . esc_html( $h['kat'] ) . '</span><em>Zum Prospekt ↗</em></a>';
-			}
-			echo '</div><p class="obp-note">Die Prospekte öffnen sich auf der offiziellen Website des jeweiligen Händlers.</p>';
-			if ( array_filter( wp_list_pluck( $hl, 'aff' ) ) ) {
-				echo '<p class="obp-note">* Einige Links sind Affiliate-Links. Wenn du darüber einkaufst, erhalten wir eine Provision – für dich ändert sich am Preis nichts.</p>';
-			}
-			echo '</section>';
-		}
 
 		// --- 1: Partner-Widget ---
 		if ( trim( $o['widget_code'] ) ) {
@@ -483,6 +486,8 @@ final class OB_Prospekte {
 .obp-logo{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;min-height:130px;padding:16px;background:#fff;border:1px solid #E1E8F2;border-radius:14px;text-align:center;text-decoration:none!important;color:#0B1F44}
 .obp-logo img{max-height:52px;max-width:120px;object-fit:contain}.obp-logo span{font-size:13px;color:#5B6678}.obp-logo em{font-style:normal;font-weight:700;font-size:13px;color:#1565D8}
 .obp-logo:hover{border-color:#1565D8}.obp-ini{display:flex;align-items:center;justify-content:center;width:46px;height:46px;border-radius:50%;background:#0B1F44;color:#D4AF37;font-size:20px}
+.obp-lead{margin:-8px 0 18px;color:#5B6678;font-size:15px}
+.obp-emptybox{background:linear-gradient(135deg,#0B1F44,#12295A);color:#fff;border-radius:16px;padding:28px}.obp-emptybox strong{font-size:19px;display:block;margin-bottom:6px}.obp-emptybox p{color:#D3E0F5;margin:0 0 16px;max-width:620px}
 .obp-note,.obp-empty{font-size:13px;color:#5B6678}.obp-cta{margin-top:16px;font-weight:700}
 .obp-btn{display:inline-block;padding:12px 22px;border:0;border-radius:999px;background:#1565D8;color:#fff!important;font-weight:700;text-decoration:none!important;cursor:pointer}.obp-btn.sm{padding:9px 18px}
 .obp-form{display:grid;gap:14px;max-width:640px}.obp-form label{display:grid;gap:6px;font-weight:600;font-size:14px;color:#0B1F44}
