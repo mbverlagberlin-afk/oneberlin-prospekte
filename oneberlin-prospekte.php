@@ -1,8 +1,8 @@
 <?php
 /**
  * Plugin Name: OneBerlin Prospekte
- * Description: Prospekte-Bereich wie bei Prospektportalen – auf legalem Weg: (1) Händler-Kacheln, die direkt auf die offiziellen Prospektseiten der Händler verlinken (optional mit Affiliate-Tracking), (2) optionaler Einbettungscode eines Partners, (3) lokale Berliner Händler laden ihre Prospekte (PDF) selbst hoch – mit Prüfung vor Veröffentlichung und automatischem Ablauf. Shortcodes: [ob_prospekte] und [ob_prospekt_einreichen].
- * Version:     1.2.1
+ * Description: Prospekte-Bereich wie bei Prospektportalen – auf legalem Weg: (1) Händler-Kacheln, die direkt auf die offiziellen Prospektseiten der Händler verlinken (optional mit Affiliate-Tracking), (2) optionaler Einbettungscode eines Partners, (3) lokale Geschäfte aus ganz Deutschland laden ihre Prospekte (PDF) selbst hoch – mit Prüfung vor Veröffentlichung und automatischem Ablauf. Shortcodes: [ob_prospekte] und [ob_prospekt_einreichen].
+ * Version:     1.3.0
  * Author:      MB Verlag & Media Sounds – OneBerlin
  * Text Domain: ob-prospekte
  */
@@ -16,9 +16,10 @@ final class OB_Prospekte {
 	const OPT  = 'ob_prospekte_settings';
 	const CPT  = 'ob_prospekt';
 	const CRON = 'ob_prospekte_expire';
+	const ALL  = 'Deutschlandweit';
 
 	public static function bezirke() {
-		return [ 'Charlottenburg-Wilmersdorf', 'Friedrichshain-Kreuzberg', 'Lichtenberg', 'Marzahn-Hellersdorf', 'Mitte', 'Neukölln', 'Pankow', 'Reinickendorf', 'Spandau', 'Steglitz-Zehlendorf', 'Tempelhof-Schöneberg', 'Treptow-Köpenick', 'Berlinweit' ];
+		return [ 'Baden-Württemberg', 'Bayern', 'Berlin', 'Brandenburg', 'Bremen', 'Hamburg', 'Hessen', 'Mecklenburg-Vorpommern', 'Niedersachsen', 'Nordrhein-Westfalen', 'Rheinland-Pfalz', 'Saarland', 'Sachsen', 'Sachsen-Anhalt', 'Schleswig-Holstein', 'Thüringen', 'Österreich', 'Schweiz', self::ALL ];
 	}
 
 	public static function kategorien() {
@@ -114,7 +115,7 @@ final class OB_Prospekte {
 						Händler-ID und Logo dürfen leer bleiben. Ohne Logo wird eine Kachel mit dem Händlernamen angezeigt. Logos nur verwenden, wenn der Händler sie freigibt.</p></td></tr>
 				</table>
 
-				<h2>Lokale Prospekte (Upload durch Berliner Geschäfte)</h2>
+				<h2>Lokale Prospekte (Upload durch Geschäfte)</h2>
 				<table class="form-table">
 					<tr><th>Benachrichtigung an</th><td><input type="email" name="notify" class="regular-text" value="<?php echo esc_attr( $o['notify'] ); ?>">
 						<p class="description">Bei jeder Einreichung kommt hier eine E-Mail. Eingereichte Prospekte bleiben „Ausstehend“, bis du sie veröffentlichst.</p></td></tr>
@@ -160,8 +161,8 @@ final class OB_Prospekte {
 
 	private static $fields = [
 		'_ob_haendler' => 'Händler / Geschäft',
-		'_ob_adresse'  => 'Adresse',
-		'_ob_bezirk'   => 'Bezirk',
+		'_ob_adresse'  => 'Adresse / Ort',
+		'_ob_bezirk'   => 'Region / Bundesland',
 		'_ob_kat'      => 'Kategorie',
 		'_ob_von'      => 'Gültig ab',
 		'_ob_bis'      => 'Gültig bis',
@@ -212,7 +213,7 @@ final class OB_Prospekte {
 
 	public static function cols( $c ) {
 		$c['ob_haendler'] = 'Händler';
-		$c['ob_bezirk']   = 'Bezirk';
+		$c['ob_bezirk']   = 'Region';
 		$c['ob_gueltig']  = 'Gültig';
 		return $c;
 	}
@@ -266,9 +267,9 @@ final class OB_Prospekte {
 			<div style="position:absolute;left:-9999px" aria-hidden="true"><label>Website <input name="obp_url" tabindex="-1" autocomplete="off"></label></div>
 			<label>Name des Geschäfts *<input name="haendler" required maxlength="120"></label>
 			<label>Titel des Prospekts *<input name="titel" required maxlength="160" placeholder="z. B. Wochenangebote KW 51"></label>
-			<label>Adresse<input name="adresse" maxlength="200"></label>
+			<label>Adresse (Straße, PLZ, Ort)<input name="adresse" maxlength="200"></label>
 			<div class="obp-row">
-				<label>Bezirk *<select name="bezirk" required><option value="">Bitte wählen</option><?php foreach ( self::bezirke() as $b ) echo '<option>' . esc_html( $b ) . '</option>'; ?></select></label>
+				<label>Bundesland / Region *<select name="bezirk" required><option value="">Bitte wählen</option><?php foreach ( self::bezirke() as $b ) echo '<option>' . esc_html( $b ) . '</option>'; ?></select></label>
 				<label>Kategorie<select name="kat"><?php foreach ( self::kategorien() as $k ) echo '<option>' . esc_html( $k ) . '</option>'; ?></select></label>
 			</div>
 			<div class="obp-row">
@@ -308,7 +309,7 @@ final class OB_Prospekte {
 		$bis   = sanitize_text_field( $p['bis'] ?? '' );
 		if ( ! is_email( $email ) ) $fail( 'Bitte gültige E-Mail angeben.' );
 		if ( ! preg_match( '/^\d{4}-\d{2}-\d{2}$/', $bis ) || $bis < current_time( 'Y-m-d' ) ) $fail( 'Das Enddatum liegt in der Vergangenheit.' );
-		if ( ! in_array( $p['bezirk'] ?? '', self::bezirke(), true ) ) $fail( 'Bitte Bezirk wählen.' );
+		if ( ! in_array( $p['bezirk'] ?? '', self::bezirke(), true ) ) $fail( 'Bitte Bundesland bzw. Region wählen.' );
 
 		$o   = self::opts();
 		$pdf = $_FILES['pdf'] ?? null;
@@ -353,7 +354,7 @@ final class OB_Prospekte {
 
 		if ( $o['notify'] ) {
 			wp_mail( $o['notify'], 'Neuer Prospekt eingereicht: ' . $meta['_ob_haendler'],
-				"Händler: {$meta['_ob_haendler']}\nBezirk: {$meta['_ob_bezirk']}\nGültig: $von – $bis\nKontakt: $email\n\nPrüfen & veröffentlichen:\n" . admin_url( 'post.php?post=' . $post_id . '&action=edit' ) );
+				"Händler: {$meta['_ob_haendler']}\nRegion: {$meta['_ob_bezirk']}\nGültig: $von – $bis\nKontakt: $email\n\nPrüfen & veröffentlichen:\n" . admin_url( 'post.php?post=' . $post_id . '&action=edit' ) );
 		}
 		wp_safe_redirect( add_query_arg( 'obp', 'ok', $back ) );
 		exit;
@@ -406,12 +407,12 @@ final class OB_Prospekte {
 		$mq = [ 'relation' => 'AND', [ 'relation' => 'OR',
 			[ 'key' => '_ob_bis', 'value' => current_time( 'Y-m-d' ), 'compare' => '>=', 'type' => 'DATE' ],
 			[ 'key' => '_ob_bis', 'compare' => 'NOT EXISTS' ] ] ];
-		if ( $bez && in_array( $bez, self::bezirke(), true ) ) $mq[] = [ 'key' => '_ob_bezirk', 'value' => [ $bez, 'Berlinweit' ], 'compare' => 'IN' ];
+		if ( $bez && in_array( $bez, self::bezirke(), true ) ) $mq[] = [ 'key' => '_ob_bezirk', 'value' => [ $bez, self::ALL ], 'compare' => 'IN' ];
 		if ( $kat && in_array( $kat, self::kategorien(), true ) ) $mq[] = [ 'key' => '_ob_kat', 'value' => $kat ];
 		$q = new WP_Query( [ 'post_type' => self::CPT, 'post_status' => 'publish', 'posts_per_page' => 48, 'meta_query' => $mq, 'orderby' => 'date', 'order' => 'DESC' ] );
 
-		echo '<section class="obp-sec" id="kiez"><h2>Prospekte aus deinem Kiez</h2><p class="obp-lead">Angebote von Geschäften aus den Berliner Bezirken – direkt hier zum Durchblättern.</p>';
-		echo '<form class="obp-filter" method="get"><select name="bezirk"><option value="">Alle Bezirke</option>';
+		echo '<section class="obp-sec" id="kiez"><h2>Prospekte aus deiner Region</h2><p class="obp-lead">Angebote von Geschäften und Händlern aus ganz Deutschland – nach Bundesland filtern und direkt hier durchblättern.</p>';
+		echo '<form class="obp-filter" method="get"><select name="bezirk"><option value="">Alle Regionen</option>';
 		foreach ( self::bezirke() as $b ) echo '<option ' . selected( $bez, $b, false ) . '>' . esc_html( $b ) . '</option>';
 		echo '</select><select name="kat"><option value="">Alle Kategorien</option>';
 		foreach ( self::kategorien() as $k ) echo '<option ' . selected( $kat, $k, false ) . '>' . esc_html( $k ) . '</option>';
@@ -432,13 +433,13 @@ final class OB_Prospekte {
 			echo '</div>';
 			wp_reset_postdata();
 		} else {
-			echo '<div class="obp-emptybox"><strong>' . ( $bez || $kat ? 'Für diese Auswahl gibt es gerade keine Prospekte.' : 'Hier erscheinen bald die Prospekte Berliner Geschäfte.' ) . '</strong>';
-			echo '<p>Bäckerei, Späti, Modeladen, Restaurant oder Handwerksbetrieb: Zeigen Sie Ihre Angebote kostenlos den Menschen in Ihrem Kiez.</p>';
+			echo '<div class="obp-emptybox"><strong>' . ( $bez || $kat ? 'Für diese Auswahl gibt es gerade keine Prospekte.' : 'Hier erscheinen bald die Prospekte lokaler Geschäfte.' ) . '</strong>';
+			echo '<p>Bäckerei, Späti, Modeladen, Restaurant oder Handwerksbetrieb: Zeigen Sie Ihre Angebote kostenlos den Menschen in Ihrer Region.</p>';
 			if ( $a['einreichen'] ) echo '<a class="obp-btn" href="' . esc_url( $a['einreichen'] ) . '">Prospekt kostenlos einreichen</a>';
 			echo '</div>';
 		}
 		if ( $a['einreichen'] && $q->post_count ) {
-			echo '<p class="obp-cta">Sie haben ein Geschäft in Berlin? <a href="' . esc_url( $a['einreichen'] ) . '">Prospekt kostenlos einreichen →</a></p>';
+			echo '<p class="obp-cta">Sie haben ein Geschäft? <a href="' . esc_url( $a['einreichen'] ) . '">Prospekt kostenlos einreichen →</a></p>';
 		}
 		echo '</section>';
 
