@@ -2,7 +2,7 @@
 /**
  * Plugin Name: OneBerlin Prospekte
  * Description: Prospekte-Bereich wie bei Prospektportalen – auf legalem Weg: (1) Händler-Kacheln, die direkt auf die offiziellen Prospektseiten der Händler verlinken (optional mit Affiliate-Tracking), (2) optionaler Einbettungscode eines Partners, (3) lokale Berliner Händler laden ihre Prospekte (PDF) selbst hoch – mit Prüfung vor Veröffentlichung und automatischem Ablauf. Shortcodes: [ob_prospekte] und [ob_prospekt_einreichen].
- * Version:     1.2.0
+ * Version:     1.2.1
  * Author:      MB Verlag & Media Sounds – OneBerlin
  * Text Domain: ob-prospekte
  */
@@ -410,7 +410,7 @@ final class OB_Prospekte {
 		if ( $kat && in_array( $kat, self::kategorien(), true ) ) $mq[] = [ 'key' => '_ob_kat', 'value' => $kat ];
 		$q = new WP_Query( [ 'post_type' => self::CPT, 'post_status' => 'publish', 'posts_per_page' => 48, 'meta_query' => $mq, 'orderby' => 'date', 'order' => 'DESC' ] );
 
-		echo '<section class="obp-sec"><h2>Prospekte aus deinem Kiez</h2><p class="obp-lead">Angebote von Geschäften aus den Berliner Bezirken – direkt hier zum Durchblättern.</p>';
+		echo '<section class="obp-sec" id="kiez"><h2>Prospekte aus deinem Kiez</h2><p class="obp-lead">Angebote von Geschäften aus den Berliner Bezirken – direkt hier zum Durchblättern.</p>';
 		echo '<form class="obp-filter" method="get"><select name="bezirk"><option value="">Alle Bezirke</option>';
 		foreach ( self::bezirke() as $b ) echo '<option ' . selected( $bez, $b, false ) . '>' . esc_html( $b ) . '</option>';
 		echo '</select><select name="kat"><option value="">Alle Kategorien</option>';
